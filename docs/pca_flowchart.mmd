@@ -1,0 +1,53 @@
+flowchart TD
+    entry(["script/run_pca.sh --dataset SWaT 或 WADI<br/>src.PCS.run.main() → None<br/>run_artifacts(output_root, kind='detect', arguments) → folder<br/>使用既有 logger，保存時間戳記目錄與 log"])
+    config["load_pca_config(path: config.json)<br/>回傳 PCAConfig, downsample: int, config: dict"]
+    subgraph step1["step1 — 載入、正常資料時間切分與標準化"]
+        load["load_array(path, data_key=None, label_key=None)<br/>回傳 values: float[L,N], labels: int[L] 或 None"]
+        valid{"train 為正常資料、值有限、欄數相符<br/>且 fit/calibration 筆數足夠？"}
+        fail["raise ValueError → failed 狀態與 traceback"]
+        split["prepare_pca_data(normal_train, test, labels, calibration_fraction, downsample)<br/>回傳 PCAData(fit, calibration, test, labels, mean, scale, split_index)<br/>前 80% 正常列擬合；後 20% 校準；不打亂時間"]
+        reduce{"downsample > 1？"}
+        median["downsample_median_mode(values, labels, factor)<br/>回傳 reduced_values, reduced_labels<br/>calibration 與 test 同倍率；fit 保留原粒度<br/>標籤平票=0，丟棄不足一組尾端"]
+        scale["僅用 fit prefix 計算 mean / scale<br/>對 fit、calibration、test 套用相同標準化<br/>常數欄 scale=1"]
+    end
+    subgraph step2["step2 — PCS PCA 重建分數；非 TOPOMA Eq. (4)"]
+        fit["PCAAnomalyDetector.fit(fit_data: float[F,N], calibration_data: float[C,N])<br/>回傳 self；內部先 sklearn.PCA.fit(fit_data)<br/>預設 full SVD、不 whitening；保留至少 95% 變異量"]
+        residualspace{"有剩餘殘差子空間？<br/>retained_components &lt; N"}
+        score["score_samples(values: float[L,N]) → scores: float[L]<br/>分批 transform / inverse_transform<br/>SPE = sum((values - reconstructed)², axis=sensors)"]
+    end
+    subgraph step3["step3 — 正常校準資料決定固定門檻"]
+        cal["score_samples(calibration_data) → calibration_scores: float[C]<br/>threshold = quantile(calibration_scores, q=0.99, method='linear')<br/>回傳並保存 threshold: float；不使用 test 標籤"]
+        detect["PCAAnomalyDetector.detect(values: float[L,N])<br/>回傳 DetectionResult(predictions[L], scores[L], thresholds[L])<br/>測試期間不重新擬合、不更新門檻"]
+        decision{"score > threshold？"}
+        yes["prediction=1：異常"]
+        no["prediction=0：正常；相等也正常"]
+    end
+    subgraph step4["step4 — 逐點指標與論文 PCA 比較"]
+        labeled{"test labels 存在？"}
+        metrics["binary_metrics(labels, predictions) → P/R/F1, tp, fp, fn, tn<br/>不做 point adjustment"]
+        save["run_experiment(args, folder) → summary: dict<br/>detection.npz/json、model.npz、calibration.npz、config.json<br/>run.json、logs/detect.log；method='PCA'"]
+        requested{"--compare 且有 labels？"}
+        missing{"--compare 但沒有 labels？"}
+        compare["呼叫既有 script/compare_results.sh<br/>evaluate_result(result_path) → metrics 與 metadata<br/>compare_with_paper(metrics, paper_csv, dataset) → comparison rows<br/>以 metadata.method='PCA' 對應論文 PCA，保留其他基準參考列"]
+        report["write_comparison_report(metrics, comparisons, output_dir, data_note) → paths<br/>獨立 _compare 目錄；experiment.csv / comparison.csv / report.md/json<br/>paper_table1.csv / run.json / logs/compare.log；reference_only"]
+        done(["完成"])
+    end
+    entry --> config --> load --> valid
+    valid -->|"否"| fail
+    valid -->|"是"| split --> reduce
+    reduce -->|"是"| median --> scale
+    reduce -->|"否：保留原粒度"| scale
+    scale --> fit --> residualspace
+    residualspace -->|"否：拒絕零殘差模型"| fail
+    residualspace -->|"是"| score
+    score -->|"正常 calibration 分數"| cal --> detect
+    detect -->|"對 test 呼叫 score_samples"| decision
+    decision -->|"是"| yes --> labeled
+    decision -->|"否"| no --> labeled
+    labeled -->|"是"| metrics --> save
+    labeled -->|"否：只保存預測"| save
+    save --> requested
+    requested -->|"是"| compare --> report --> done
+    requested -->|"否"| missing
+    missing -->|"是：既有比較腳本拒絕無標籤結果"| fail
+    missing -->|"否"| done

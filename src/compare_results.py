@@ -1,4 +1,4 @@
-"""Recalculate a TOPOMA result and compare against the transcribed paper CSV."""
+"""Recalculate a detector result and compare against the transcribed paper CSV."""
 
 from __future__ import annotations
 
@@ -35,8 +35,9 @@ def main() -> None:
             paper_snapshot.write_bytes(args.paper_csv.read_bytes())
             comparison = compare_with_paper(metrics, paper_snapshot, args.dataset)
             paths = write_comparison_report(metrics, comparison, output, args.data_note)
-            topoma = next(row for row in comparison if row["paper_method"] == "TOPOMA")
-            print(json.dumps({"samples": metrics["samples"], "topoma_comparison": topoma,
+            method = metrics["metadata"].get("method", "TOPOMA")
+            matching = next(row for row in comparison if row["paper_method"] == method)
+            print(json.dumps({"samples": metrics["samples"], f"{method.lower()}_comparison": matching,
                               "comparison_status": "reference_only", "outputs": paths}, indent=2))
     except (Exception, KeyboardInterrupt) as exc:
         print(f"Comparison failed: {type(exc).__name__}: {exc}", file=sys.stderr)

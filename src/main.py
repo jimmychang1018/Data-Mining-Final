@@ -22,7 +22,9 @@ from src.run_artifacts import run_artifacts
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run training-free TOPOMA anomaly detection")
+    parser = argparse.ArgumentParser(description="Run TOPOMA or the normal-trained PCA baseline")
+    parser.add_argument("--method", choices=["TOPOMA", "PCA"], default="TOPOMA",
+                        help="PCA requires --config configs/pca/config.json")
     parser.add_argument("--config", type=Path,
                         default=Path(__file__).resolve().parents[1] / "config.json",
                         help="Model and preprocessing JSON configuration")
@@ -47,6 +49,11 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
 
 def run_experiment(args: argparse.Namespace, folder: Path) -> dict[str, object]:
+    if getattr(args, "method", "TOPOMA") == "PCA":
+        if args.download_demo:
+            raise ValueError("For PCA download data first using script/download_data.sh")
+        from src.PCS.run import run_experiment as run_pca_experiment
+        return run_pca_experiment(args, folder)
     detector, downsample = load_config(args.config)
     logging_config = load_logging_config(args.config)
     snapshot = {"model": asdict(detector), "preprocessing": {"downsample": downsample},
@@ -86,6 +93,7 @@ def run_experiment(args: argparse.Namespace, folder: Path) -> dict[str, object]:
         "scale": prepared.scale,
     }
     summary: dict[str, object] = {
+        "method": "TOPOMA",
         "output": str(output),
         "run_dir": str(folder),
         "log_path": str(folder / logging_config["log_dir"] / "detect.log"),

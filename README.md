@@ -157,3 +157,26 @@ bash script/compare_results.sh \
 準備好 SWaT 與 WADI 後執行 `bash script/analyze_differences.sh`。實驗清單與所有超參數由 `configs/analysis/config.json` 管理，包括原始設定、降採樣對照與 epsilon 敏感度；每個實驗各自建立 `_detect` 結果／log，最後建立 `_compare` 的 `analysis.csv`、`analysis.json` 與設定快照。
 
 各實驗的 `diagnostics.json` 包含正常／異常分數與門檻分位數、攻擊事件命中數、數值穩定性檢查。`point_adjusted_diagnostic_only` 僅顯示替代評估法的影響，不取代主表逐點 F1，也不當作論文使用該評估法的證據。分析與限制見 [docs/difference_analysis.md](docs/difference_analysis.md)。
+
+## 自行實作的 PCA 基準（src/PCS）
+
+`src/PCS` 使用 scikit-learn PCA 的重建平方誤差（SPE）偵測異常，並與 Table 1 的 **PCA** 列比較，不冒稱是論文未交代完整細節的同一實作。參數在 `configs/pca/config.json`。預設正常資料前 80% 擬合 PCA 與標準化，後 20% 校準第 99 百分位門檻；保留至少 95% 變異量，測試標籤只用於評估。
+
+資料已由既有腳本準備完成後，使用目前啟用的 Python 環境執行：
+
+```bash
+python -m pip install -r requirements.txt
+bash script/run_pca.sh --dataset SWaT
+bash script/run_pca.sh --dataset WADI
+```
+
+每次自動建立 `_detect` 結果，隨後呼叫既有 `script/compare_results.sh` 建立 `_compare` CSV／報告／log。比較程式從 detection.json 的 `method` 辨識 PCA；舊 TOPOMA 結果保持相容，不必修改舊檔。請保留 NPZ 與同名 JSON 一起移動。
+
+共用接口亦可只執行偵測：
+
+```bash
+python src/main.py --method PCA --config configs/pca/config.json \
+  --train data/SWaT/train.npy --test data/SWaT/test.npz
+```
+
+方法、假設與結果見 [docs/pca_comparison.md](docs/pca_comparison.md)，流程圖見 [docs/pca_flowchart.mmd](docs/pca_flowchart.mmd)。此流程沒有 n-fold，也沒有對測試集尋找最佳 threshold。

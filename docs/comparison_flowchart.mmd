@@ -6,7 +6,7 @@ flowchart TD
         error["raise ValueError → CLI exit 2<br/>不產生錯誤指標"]
         metric["binary_metrics(labels: int[L], predictions: int[L])<br/>回傳 precision, recall, f1, tp, fp, fn, tn<br/>分母=0 → 指標=0"]
         compare["compare_with_paper(metrics: dict, paper_csv: Path, dataset: str)<br/>回傳 comparisons: list[dict]<br/>P/R 百分比轉為 0–1，F1 保留原表值<br/>逐方法計算 delta 與 delta_pp"]
-        exists{"所選資料集有 TOPOMA 參考列<br/>且方法無重複？"}
+        exists{"所選資料集有 metadata.method 的參考列<br/>PCA / TOPOMA；舊結果預設 TOPOMA<br/>且方法無重複、dataset 與 metadata 相符？"}
         write["write_comparison_report(metrics, comparisons, output_dir, data_note)<br/>回傳 paths: dict[str,str]"]
         overwrite{"輸出檔已存在？"}
         stop["raise FileExistsError → CLI exit 2<br/>保留原有比較報告"]
