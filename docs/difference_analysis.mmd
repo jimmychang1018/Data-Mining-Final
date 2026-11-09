@@ -1,0 +1,41 @@
+flowchart TD
+    start(["先完成 WADI 資料準備，可用 script/run_wadi.sh<br/>之後執行 script/analyze_differences.sh<br/>使用呼叫端 Python 環境，不啟用 Conda"])
+    subgraph step1["step1 — WADI 準備與 §4.2 前處理"]
+        cached{"train.npy、test.npz、preprocessing.json 都存在？"}
+        prepare["prepare_wadi(folder: Path) → manifest: dict<br/>讀取原始正常／攻擊 CSV、逐點標籤與區間表"]
+        labels["interval_labels(timestamps: Series, intervals: DataFrame) → labels: int[L]<br/>區間起訖皆包含；與逐點標籤比對"]
+        valid{"每秒一筆、欄位一致<br/>時間戳與兩種標籤完全一致？"}
+        error["raise ValueError → 記錄 failed 與 traceback"]
+        fill["causal_fill(frame: DataFrame, fallback: train means) → DataFrame<br/>先 forward-fill，再補 training mean<br/>training 全缺值感測器於兩個 split 設零"]
+        files["寫 train.npy、test.npz、preprocessing.json<br/>包含原始 SHA-256、欄位、缺值政策、標籤驗證"]
+        preprocess["load_array(path) → values, labels<br/>prepare_data(train, test, labels, downsample) → PreparedData<br/>只使用 train 統計量標準化；test 每組中位數／標籤眾數"]
+    end
+    subgraph step2["step2 — §3.2；完整細節見 topoma_flowchart.mmd"]
+        operator["update_operator(previous, history, history_size, alpha, epsilon) → operator[N,N]<br/>Eq. (4)：空歷史回傳 I；不足 M 筆用 O'；滿 M 筆用 O<br/>projection_operator(history, epsilon) → SVD ridge operator[N,N]"]
+        score["anomaly_score(operator, observation, norm) → score: float"]
+    end
+    subgraph step3["step3 — §3.3"]
+        threshold["AdaptiveThreshold.threshold() → threshold: float<br/>AdaptiveThreshold.update(score) → mean, variance<br/>當前決策僅用舊統計；決策後才更新"]
+        more{"還有下一個時間點？"}
+    end
+    subgraph step4["step4 — 對照實驗、逐點評估與差異分析"]
+        plan["analyze_differences.main() → None<br/>讀取 configs/analysis/config.json<br/>每個 case 使用獨立時間戳記 _detect 資料夾與 log"]
+        nextcase{"還有未執行 case？"}
+        detect["run_experiment(args: Namespace, folder: Path) → summary: dict<br/>TOPOMA.detect(measurements) → DetectionResult<br/>逐點呼叫 step2 / step3；保存 detection.npz 與設定"]
+        verify["evaluate_result(result_path) → metrics/provenance dict<br/>重算 P/R/F1，驗證 predictions 等於 scores > thresholds"]
+        diagnostic["diagnostics(result_path, train_path, test_path, factor, epsilon, history_size) → dict<br/>分數分位數、事件命中數、舊求解器奇異次數<br/>point-adjusted 僅為另列診斷，不替換主指標"]
+        compare["compare_with_paper(metrics, paper_csv, dataset) → comparison rows<br/>P/R 百分比換算；F1 保留原表；delta = 實作 − 論文"]
+        summary["寫 _compare/analysis.csv、analysis.json、config.json<br/>paper_table1.csv 快照、run.json、logs/compare.log"]
+    end
+    start --> cached
+    cached -->|"否：先下載並校驗 SHA-256"| prepare --> labels --> valid
+    valid -->|"否"| error
+    valid -->|"是"| fill --> files --> plan
+    cached -->|"是：重用已準備資料"| plan
+    plan --> nextcase
+    nextcase -->|"是：case 指定資料集與參數"| preprocess --> detect
+    detect -->|"每個時間點"| operator --> score --> threshold
+    threshold --> more
+    more -->|"是：更新歷史，讀取下一筆觀測"| operator
+    more -->|"否：保存結果"| verify --> diagnostic --> compare --> nextcase
+    nextcase -->|"否：全部完成"| summary

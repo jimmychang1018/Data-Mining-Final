@@ -1,0 +1,88 @@
+flowchart TD
+    entry(["src/main.py: main() → None<br/>CLI → build_parser() → Namespace → run(args) → summary dict<br/>run_artifacts(output_root, kind, arguments) → 時間戳記 folder<br/>setup_logger(method, run_dir, config) → logger；結束 close_logger(logger) → logfile"])
+    config["src/config.py: load_config(path: config.json)<br/>回傳 detector: TOPOMA, downsample: int<br/>驗證模型超參數與前處理設定"]
+
+    subgraph step1["step1 — §3.1 資料定義；§4.2 前處理"]
+        load["load_array(path, data_key=None, label_key=None)<br/>回傳 values: float[L,N], labels: int[L] 或 None<br/>分別讀取 train 與 test；NPZ / NPY / CSV"]
+        valid{"感測器欄數相同、值有限<br/>且標籤為 0/1？<br/>欄位語義與順序須由輸入保證"}
+        invalid["raise ValueError<br/>停止，回報資料格式錯誤"]
+        prep["prepare_data(train, test, labels=None, downsample=10)<br/>回傳 PreparedData(train, test, labels, mean, scale)<br/>均值、標準差僅使用 train；常數欄 scale=1"]
+        ds{"downsample == 1？"}
+        down["downsample_median_mode(values=test, labels, factor)<br/>回傳 reduced_test[L',N], reduced_labels[L'] 或 None<br/>每組中位數 / 標籤眾數；平票=0；丟棄不足一組尾端"]
+        keep["保留 test 與 labels<br/>已處理資料不再次降採樣"]
+        scale["套用 train 的 mean / scale<br/>prepared.test = (test - mean) / scale"]
+    end
+
+    subgraph step4["step4 — Algorithm 1 串接；§4.2 評估（§3.4 僅複雜度分析）"]
+        detect["TOPOMA.detect(measurements: float[L,N])<br/>參數 M, p, alpha, alpha_mean, alpha_variance, norm, epsilon<br/>回傳 DetectionResult(predictions[L], scores[L], thresholds[L])"]
+        init["初始化 t=1；average_operator=I[N,N]<br/>AdaptiveThreshold(p, alpha_mean, alpha_variance)<br/>mean=0；variance=0；count=0"]
+        loop{"t ≤ L？"}
+        decision{"score > threshold？<br/>嚴格大於，等於時正常"}
+        yes["predictions[t-1] = 1"]
+        no["predictions[t-1] = 0"]
+        save["記錄 scores[t-1] 與 thresholds[t-1]"]
+        next["t ← t + 1"]
+        result["回傳 DetectionResult<br/>線上因果順序：當下 x 不進入當下投影歷史<br/>當下 score 不進入當下門檻統計"]
+        labeled{"prepared.labels 存在？"}
+        metrics["binary_metrics(labels: int[L], predictions: int[L])<br/>回傳 dict: precision, recall, f1, tp, fp, fn, tn<br/>逐點評估；分母=0 時回傳 0"]
+        output["main.run(args: Namespace) → summary: dict<br/>時間戳記目錄：detection.npz / detection.json / config.json<br/>run.json：時間、狀態；logs/detect.log：進度與結果<br/>失敗則記錄 traceback 及 failed 狀態"]
+    end
+
+    subgraph step2["step2 — §3.2 投影算子與移動平均；式 (2)、(4)、(5)"]
+        eq4["update_operator(previous: float[N,N], history: float[N,K], history_size: int, alpha: float, epsilon=1e-8)<br/>回傳 O_t_minus_1: float[N,N]<br/>完整式 (4)；history 僅含過去，不含當前 x_t"]
+        first{"K == 0？<br/>等價 t == 1"}
+        identity["式 (4)：回傳 I[N,N]<br/>第一筆 score=0"]
+        full{"K ≥ M？<br/>等價 t ≥ M + 1"}
+        recent["O：history[:, -M:]<br/>取前 M 筆，不含當前觀測"]
+        short["O'：使用全部 history<br/>1 &lt; t &lt; M+1，只取已見過的 t-1 筆"]
+        projection["projection_operator(history: float[N,K], epsilon=1e-8)<br/>回傳 current_operator: float[N,N]<br/>式 (2)：薄 SVD 計算等價 ridge 投影<br/>U diag(s² / (s² + epsilon)) Uᵀ；避免大數值 Gram 奇異"]
+        average["moving_average_operator(previous: float[N,N], current: float[N,N], alpha)<br/>回傳 average_operator: float[N,N]<br/>式 (4)：alpha previous + (1-alpha) current"]
+        score["anomaly_score(operator: float[N,N], observation: float[N], norm='l2')<br/>回傳 score: float ≥ 0<br/>式 (5)：norm(operator observation - observation)；L2 或 L∞"]
+    end
+
+    subgraph step3["step3 — §3.3 自適應門檻；式 (6)–(8)"]
+        threshold["AdaptiveThreshold.threshold(self)<br/>回傳 threshold: float<br/>式 (8)：mean + sqrt(variance / (2p))<br/>只使用 s1 至 s(t-1) 的統計"]
+        update["AdaptiveThreshold.update(self, score: float)<br/>回傳 (mean: float, variance: float)<br/>判斷完成後吸收當前分數，供下一筆使用"]
+        initial{"count == 0？"}
+        initial_moments["式 (6)(7) 初始化<br/>mean=score；variance=0"]
+        recurrence["式 (6)：new_mean = a_mu mean + (1-a_mu) score<br/>式 (7)：new_var = a_var var + (1-a_var)<br/>× (score-new_mean) × (score-old_mean)"]
+        updated["count += 1；回傳更新後 (mean, variance)"]
+    end
+
+    entry -->|"run(args) 先讀取設定"| config
+    config -->|"設定有效才載入資料"| load
+    load --> valid
+    valid -->|"否"| invalid
+    valid -->|"是"| prep
+    prep --> ds
+    ds -->|"是"| keep
+    ds -->|"否"| down
+    down --> scale
+    keep --> scale
+    scale -->|"prepared.test"| detect
+    detect --> init --> loop
+    loop -->|"是：讀取 observation=x_t，擷取至多 M 筆歷史"| eq4
+    eq4 --> first
+    first -->|"是：沒有歷史"| identity
+    first -->|"否：至少一筆歷史"| full
+    full -->|"是：完整 M 筆"| recent
+    full -->|"否：不足 M 筆"| short
+    recent --> projection
+    short --> projection
+    projection --> average --> score
+    identity --> score
+    score --> threshold --> decision
+    decision -->|"是：異常"| yes
+    decision -->|"否：正常"| no
+    yes --> save
+    no --> save
+    save --> update --> initial
+    initial -->|"是：第一個分數"| initial_moments
+    initial -->|"否：已有統計"| recurrence
+    initial_moments --> updated
+    recurrence --> updated
+    updated --> next --> loop
+    loop -->|"否：所有觀測處理完成"| result
+    result --> labeled
+    labeled -->|"是"| metrics --> output
+    labeled -->|"否：只輸出偵測結果"| output
