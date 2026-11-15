@@ -1,0 +1,17 @@
+{
+  "data_dir": "data/WADI",
+  "output_dir": "result/figure4_ema_without_2B_AIT_002_PV",
+  "excluded_sensors": [
+    "2B_AIT_002_PV"
+  ],
+  "paper_color_max": 0.8,
+  "model": {
+    "history_size": 5,
+    "probability": 0.1,
+    "alpha": 0.9999,
+    "alpha_mean": 0.9999,
+    "alpha_variance": 0.9999,
+    "norm": "linf",
+    "epsilon": 1e-08
+  }
+}
