@@ -180,3 +180,8 @@ python src/main.py --method PCA --config configs/pca/config.json \
 ```
 
 方法、假設與結果見 [docs/pca_comparison.md](docs/pca_comparison.md)，流程圖見 [docs/pca_flowchart.mmd](docs/pca_flowchart.mmd)。此流程沒有 n-fold，也沒有對測試集尋找最佳 threshold。
+
+## Q1 WADI
+
+[WADI A1／A2 原版與對數壓縮實驗](docs/q1-wadi.md)
+[Figure 4 Local／EMA 圖表與執行方式](docs/figure4_ema.md)
