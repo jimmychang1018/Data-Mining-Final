@@ -10,7 +10,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from src.step2 import update_operator, anomaly_score
+from src.step2 import update_operator, anomaly_score, projection_operator
 from src.step4 import TOPOMA
 
 def main():
@@ -62,6 +62,8 @@ def main():
         np.testing.assert_allclose(anomaly_score(op,x[i],model.norm),res.scores[i],rtol=1e-10,atol=1e-10)
         if i==t:mats['ema_before']=op.copy()
         if i==t+1:mats['ema_after']=op.copy()
+    mats['local_before']=projection_operator(x[max(0,t-model.history_size):t].T,model.epsilon)
+    mats['local_after']=projection_operator(x[max(0,t+1-model.history_size):t+1].T,model.epsilon)
     summary={'input':str(a.data/'test.npz'),'input_sha256':hashlib.sha256((a.data/'test.npz').read_bytes()).hexdigest(),
       'raw_shape':list(raw.shape),'processed_shape':list(x.shape),'train_rows':count,
       'excluded_sensors':a.exclude_sensor,'sensor_names':names,'original_sensor_indices':kept,
@@ -70,7 +72,7 @@ def main():
       'peak_raw_rows_zero_based':[t*10,t*10+9],'peak_score':float(res.scores[t]),
       'peak_threshold':float(res.thresholds[t]),'peak_ground_truth':int(labels[t]),
       'comparison':'before excludes x[t]; after includes x[t], shifts history by one processed sample',
-      'caveat':'Paper does not specify precise operator snapshot indices or epsilon. Adjacent EMA Eq4 snapshots are supplied; 126-sensor ablation, not exact paper reproduction.'}
+      'caveat':'Paper does not specify precise operator snapshot indices or epsilon. Adjacent local Eq2 and EMA Eq4 snapshots are supplied; 126-sensor ablation, not exact paper reproduction.'}
     plt.rcParams.update({'font.size':11,'axes.spines.top':False,'axes.spines.right':False})
     from src.step3 import AdaptiveThreshold
     moments=AdaptiveThreshold(probability=model.probability,alpha_mean=model.alpha_mean,alpha_variance=model.alpha_variance)
@@ -95,7 +97,7 @@ def main():
         f,axis=plt.subplots(figsize=(11,4.5),layout='constrained');draw(axis)
         f.savefig(a.output/f'figure4_{suffix}.png',dpi=200);f.savefig(a.output/f'figure4_{suffix}.svg');plt.close(f)
     rows=[]
-    for kind in ['ema']:
+    for kind in ['local', 'ema']:
         delta=np.abs(mats[kind+'_after']-mats[kind+'_before']);diag=np.diag(delta)
         order=np.argsort(-diag,kind='stable');chosen=list(order[:3])+list(order[-3:])
         summary[kind]={'top3':[names[i] for i in order[:3]],'bottom3':[names[i] for i in order[-3:]],'max_matrix_change':float(delta.max())}

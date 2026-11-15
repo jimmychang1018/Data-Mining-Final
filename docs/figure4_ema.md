@@ -64,3 +64,7 @@ git push -u origin feat/figure4-ema
 整合版完整 WADI 執行曾因環境的 Visual Studio 遙測連線被自動安全審查中止，因此本包尚未完成端到端回歸驗證。以下數值來自先前成功執行的獨立版，不能當成整合版已通過測試。
 
 相同舊資料預期輸出 17280×126，最高分索引 15000，分數約 77.182；EMA 前三名為 2_MCV_007_CO、3_AIT_003_PV、3_AIT_004_PV。這些僅供回歸核對，程式沒有硬編碼選點或排名。若資料或核心變更，不應為符合此結果而改數字。
+
+
+## Local and EMA comparison update
+Both methods now produce c, d, cd, and abcd PNG/SVG files. Local uses Eq. (2) with histories x[t-M:t] and x[t+1-M:t+1]; EMA uses the existing adjacent Eq. (4) snapshots. Both share the same EMA detection scores and peak index, so only the interpretation matrix changes. Rankings contain both operator types. The fixed paper-scale image remains EMA. Default output: result/figure4_local_ema_without_2B_AIT_002_PV.

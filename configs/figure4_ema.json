@@ -1,6 +1,6 @@
 {
   "data_dir": "data/WADI",
-  "output_dir": "result/figure4_ema_without_2B_AIT_002_PV",
+  "output_dir": "result/figure4_local_ema_without_2B_AIT_002_PV",
   "excluded_sensors": [
     "2B_AIT_002_PV"
   ],
