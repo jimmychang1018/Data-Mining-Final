@@ -7,11 +7,11 @@ import json
 from pathlib import Path
 import sys
 
-PROJECT_DIR = Path(__file__).resolve().parents[1]
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_DIR))
 
 from src.step4.evaluation import evaluate_result, compare_with_paper, write_comparison_report
-from src.run_artifacts import run_artifacts
+from src.utils.run_artifacts import run_artifacts
 
 
 def main() -> None:

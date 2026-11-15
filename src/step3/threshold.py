@@ -30,17 +30,21 @@ class AdaptiveThreshold:
 
         return self.mean + math.sqrt(max(self.variance, 0.0) / (2.0 * self.probability))
 
-    def update(self, score: float) -> tuple[float, float]:
+    def update(self, score: float, *, update_weight: float = 1.0) -> tuple[float, float]:
         """Consume a score and return updated ``(mean, variance)`` from Eqs. (6)-(7)."""
 
+        if not 0 < update_weight <= 1:
+            raise ValueError("update_weight must be in (0, 1]")
+        a_mean = self.alpha_mean if update_weight == 1 else 1 - (1-self.alpha_mean)*update_weight
+        a_var = self.alpha_variance if update_weight == 1 else 1 - (1-self.alpha_variance)*update_weight
         if self.count == 0:
             self.mean = float(score)
             self.variance = 0.0
         else:
             old_mean = self.mean
-            new_mean = self.alpha_mean * old_mean + (1.0 - self.alpha_mean) * score
-            new_variance = self.alpha_variance * self.variance + (
-                (1.0 - self.alpha_variance)
+            new_mean = a_mean * old_mean + (1.0 - a_mean) * score
+            new_variance = a_var * self.variance + (
+                (1.0 - a_var)
                 * (score - new_mean)
                 * (score - old_mean)
             )

@@ -9,10 +9,10 @@
     "log_to_console": true, "console_log_level": "WARNING"
   },
   "experiments": [
-    {"name": "swat_existing_resolution", "dataset": "SWaT", "downsample": 1},
-    {"name": "swat_additional_factor2", "dataset": "SWaT", "downsample": 2},
-    {"name": "swat_additional_factor10_sensitivity", "dataset": "SWaT", "downsample": 10},
-    {"name": "swat_factor2_epsilon_sensitivity", "dataset": "SWaT", "downsample": 2, "model_overrides": {"epsilon": 0.0001}},
+    {"name": "swat_official_v0_raw_control", "dataset": "SWaT", "downsample": 1},
+    {"name": "swat_official_v0_factor2_control", "dataset": "SWaT", "downsample": 2},
+    {"name": "swat_official_v0_paper_factor10", "dataset": "SWaT", "downsample": 10},
+    {"name": "swat_official_v0_factor10_epsilon_sensitivity", "dataset": "SWaT", "downsample": 10, "model_overrides": {"epsilon": 0.0001}},
     {"name": "wadi_raw_1_second_control", "dataset": "WADI", "downsample": 1},
     {"name": "wadi_paper_10_second", "dataset": "WADI", "downsample": 10}
   ]

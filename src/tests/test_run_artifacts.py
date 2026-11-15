@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from src.run_artifacts import run_artifacts
+from src.utils.run_artifacts import run_artifacts
 from src.utils.logger import setup_logger, close_logger
 
 CONFIG = Path(__file__).resolve().parents[2] / "config.json"
@@ -21,13 +21,13 @@ class RunArtifactsTests(unittest.TestCase):
     def test_same_timestamp_runs_are_isolated_and_logged(self):
         fixed_time = datetime(2026, 10, 10, 9, 0, tzinfo=ZoneInfo("Asia/Taipei"))
         with tempfile.TemporaryDirectory() as root:
-            with patch("src.run_artifacts.local_time", return_value=fixed_time):
+            with patch("src.utils.run_artifacts.local_time", return_value=fixed_time):
                 with run_artifacts(root, "detect", {"config": CONFIG}) as first:
                     print("first 中文")
                     print("stderr message", file=sys.stderr)
             next_second = fixed_time + timedelta(seconds=1)
-            with patch("src.run_artifacts.local_time", side_effect=[fixed_time, next_second, next_second]), \
-                 patch("src.run_artifacts.time.sleep"):
+            with patch("src.utils.run_artifacts.local_time", side_effect=[fixed_time, next_second, next_second]), \
+                 patch("src.utils.run_artifacts.time.sleep"):
                 with run_artifacts(root, "detect", {"config": CONFIG}) as second:
                     print("second only")
             self.assertNotEqual(first, second)

@@ -8,9 +8,9 @@ export OPENBLAS_NUM_THREADS="${TOPOMA_BLAS_THREADS:-1}"
 export OMP_NUM_THREADS="${TOPOMA_BLAS_THREADS:-1}"
 export MKL_NUM_THREADS="${TOPOMA_BLAS_THREADS:-1}"
 # Model and preprocessing settings are read exclusively from config.json.
+python -m src.step1.swat
 python -m src.main \
-    --download-demo \
-    --train data/SWaT/train.npy \
-    --test data/SWaT/test.npz \
+    --train data/SWaT/official_v0/train.npy \
+    --test data/SWaT/official_v0/test.npz \
     --config "$PROJECT_DIR/config.json" \
     "$@"

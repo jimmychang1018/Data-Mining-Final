@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from src.config import load_config
+from src.utils.config import load_config
 from src.step4.evaluation import evaluate_result, compare_with_paper, write_comparison_report
 
 ROOT = Path(__file__).resolve().parents[2]

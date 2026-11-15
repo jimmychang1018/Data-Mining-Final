@@ -17,8 +17,8 @@ import numpy as np
 
 from src.step1 import load_array, prepare_data
 from src.step4 import binary_metrics
-from src.config import load_config, load_logging_config
-from src.run_artifacts import run_artifacts
+from src.utils.config import load_config, load_logging_config
+from src.utils.run_artifacts import run_artifacts
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -105,7 +105,13 @@ def run_experiment(args: argparse.Namespace, folder: Path) -> dict[str, object]:
         "config_path": str(Path(args.config).resolve()),
         "train_path": str(args.train),
         "test_path": str(args.test),
+        "train_samples": int(train.shape[0]),
+        "test_samples_before_downsample": int(test.shape[0]),
+        "test_dropped_tail": int(test.shape[0] % downsample),
     }
+    source_manifest = Path(args.test).parent / "preprocessing.json"
+    if source_manifest.exists() and Path(args.train).resolve().parent == Path(args.test).resolve().parent:
+        summary["input_preprocessing"] = json.loads(source_manifest.read_text(encoding="utf-8"))
     if prepared.labels is not None:
         payload["labels"] = prepared.labels
         summary["metrics"] = binary_metrics(prepared.labels, result.predictions)
@@ -113,6 +119,9 @@ def run_experiment(args: argparse.Namespace, folder: Path) -> dict[str, object]:
     output.with_suffix(".json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    from src.plot.artifacts import generate_run_plots
+    summary["plots_dir"] = generate_run_plots(output)
+    output.with_suffix(".json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return summary
 
 

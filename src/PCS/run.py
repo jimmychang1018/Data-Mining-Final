@@ -10,7 +10,7 @@ import sys
 import numpy as np
 import sklearn
 
-from src.run_artifacts import run_artifacts
+from src.utils.run_artifacts import run_artifacts
 from src.step1 import load_array
 from src.step4 import binary_metrics
 from .config import load_pca_config
@@ -24,7 +24,8 @@ BASELINE_NOTE = (
     "Calibration and test use the same median/mode downsampling factor. "
     "No test-label tuning or point adjustment. TOPOMA Table 1 imports PCA numbers from GDN; "
     "the PCA hyperparameters, scoring and threshold protocol are not specified there. "
-    "SWaT input is already processed, so further downsampling is NOT verified raw 10-second sampling. "
+    "Default SWaT input is the official full-resolution v0 cache; test/calibration use row blocks. "
+    "Custom input provenance and timestamps must be checked separately. "
     "WADI input uses the previously documented mirror/missing-value policy; upstream filling "
     "used the original normal training dataset, before this PCA split."
 )
@@ -84,6 +85,12 @@ def run_experiment(args: argparse.Namespace, folder: Path) -> dict:
     }
     if prepared.labels is not None:
         summary["metrics"] = binary_metrics(prepared.labels, result.predictions)
+    source_manifest = Path(args.test).parent / "preprocessing.json"
+    if source_manifest.exists() and Path(args.train).resolve().parent == Path(args.test).resolve().parent:
+        summary["input_preprocessing"] = json.loads(source_manifest.read_text(encoding="utf-8"))
+    output.with_suffix(".json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+    from src.plot.artifacts import generate_run_plots
+    summary["plots_dir"] = generate_run_plots(output)
     output.with_suffix(".json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print(json.dumps(summary, indent=2))
     return summary
@@ -98,8 +105,11 @@ def main():
     parser.add_argument("--output-root", type=Path, default=ROOT / "result")
     parser.add_argument("--compare", action="store_true")
     args = parser.parse_args()
-    args.train = args.train or ROOT / "data" / args.dataset / "train.npy"
-    args.test = args.test or ROOT / "data" / args.dataset / "test.npz"
+    data_folder = ROOT / "data" / args.dataset
+    if args.dataset == "SWaT":
+        data_folder = data_folder / "official_v0"
+    args.train = args.train or data_folder / "train.npy"
+    args.test = args.test or data_folder / "test.npz"
     try:
         with run_artifacts(args.output_root, "detect", vars(args)) as folder:
             summary = run_experiment(args, folder)

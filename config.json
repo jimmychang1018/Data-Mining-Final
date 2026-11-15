@@ -9,7 +9,7 @@
     "epsilon": 1e-8
   },
   "preprocessing": {
-    "downsample": 1
+    "downsample": 10
   },
   "logging": {
     "log_level": "INFO",

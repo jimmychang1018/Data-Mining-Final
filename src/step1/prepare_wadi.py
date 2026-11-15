@@ -3,10 +3,10 @@ import argparse
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from src.run_artifacts import run_artifacts
+from src.utils.run_artifacts import run_artifacts
 from src.step1.wadi import prepare_wadi
 
 

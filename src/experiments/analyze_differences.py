@@ -9,11 +9,11 @@ import sys
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from src.main import build_parser, run_experiment
-from src.run_artifacts import run_artifacts
+from src.utils.run_artifacts import run_artifacts
 from src.step1 import load_array, prepare_data
 from src.step2 import projection_operator
 from src.step4 import binary_metrics
@@ -83,7 +83,10 @@ def main():
         config = {"model": model, "preprocessing": {"downsample": case["downsample"]},
                   "logging": plan["logging"]}
         dataset = case["dataset"]
-        train_path, test_path = [str(ROOT / "data" / dataset / name) for name in ("train.npy", "test.npz")]
+        data_folder = ROOT / "data" / dataset
+        if dataset == "SWaT":
+            data_folder = data_folder / "official_v0"
+        train_path, test_path = [str(data_folder / name) for name in ("train.npy", "test.npz")]
         with run_artifacts(ROOT / "result", "detect", {"config": args.config, "case": case}) as folder:
             config_path = folder / "config.json"
             config_path.write_text(json.dumps(config, indent=2) + "\n")

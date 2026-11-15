@@ -4,7 +4,7 @@ from dataclasses import fields
 import json
 from pathlib import Path
 
-from src.config import load_logging_config
+from src.utils.config import load_logging_config
 from .detector import PCAConfig
 
 

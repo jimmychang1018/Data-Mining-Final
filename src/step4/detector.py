@@ -38,8 +38,16 @@ class TOPOMA:
             raise ValueError("norm must be 'l2' or 'linf'")
         AdaptiveThreshold(self.probability, self.alpha_mean, self.alpha_variance)
 
-    def detect(self, measurements: np.ndarray) -> DetectionResult:
+    def detect(self, measurements: np.ndarray, *, threshold_update: str = "all",
+               warmup_points: int = 1000, anomaly_update_weight: float = 0.5) -> DetectionResult:
         """Run Algorithm 1 on ``(time, sensors)`` measurements."""
+
+        if threshold_update not in {"all", "normal_only", "slow_anomaly"}:
+            raise ValueError("threshold_update must be all, normal_only or slow_anomaly")
+        if type(warmup_points) is not int or warmup_points < 2:
+            raise ValueError("warmup_points must be an integer >= 2")
+        if not 0.0 <= anomaly_update_weight <= 1.0:
+            raise ValueError("anomaly_update_weight must be finite and in [0, 1]")
 
         values = np.asarray(measurements, dtype=np.float64)
         if values.ndim != 2 or values.shape[0] == 0 or values.shape[1] == 0:
@@ -72,7 +80,12 @@ class TOPOMA:
             scores[index] = score
             thresholds[index] = threshold
             predictions[index] = int(score > threshold)
-            moments.update(score)
+            # Experimental policy: bootstrap without labels before gating updates.
+            # The default 'all' preserves the paper's recurrence exactly.
+            if threshold_update == "all" or index < warmup_points or not predictions[index]:
+                moments.update(score)
+            elif threshold_update == "slow_anomaly" and anomaly_update_weight > 0:
+                moments.update(score, update_weight=anomaly_update_weight)
 
         return DetectionResult(predictions, scores, thresholds)
 

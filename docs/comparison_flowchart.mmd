@@ -1,5 +1,5 @@
 flowchart TD
-    cli["src/compare_results.py: main() → None<br/>輸入 result, dataset, paper_csv, output_root, data_note, config<br/>run_artifacts(...) → 時間戳記目錄；setup_logger(...) → logger"]
+    cli["src/analysis/compare_results.py: main() → None<br/>輸入 result, dataset, paper_csv, output_root, data_note, config<br/>run_artifacts(...) → 時間戳記目錄；setup_logger(...) → logger"]
     subgraph step4["step4 — §4.2 實驗評估與論文比較"]
         evaluate["evaluate_result(result_path: Path) → metrics: dict<br/>讀取 labels / predictions、NPZ SHA-256、同名 JSON 設定快照"]
         valid{"標籤與預測非空、同長度、0/1？<br/>若有 scores/thresholds：是否與預測一致？"}

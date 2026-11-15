@@ -158,10 +158,12 @@ def prepare_data(
     *,
     downsample: int = 10,
 ) -> PreparedData:
-    """Downsample test; standardize using all supplied training rows (§4.2).
+    """First downsample test rows, then standardize with normal-train statistics (§4.2).
 
     Inputs must have matching sensor columns, in the same order. Missing values
     must be handled explicitly upstream; no future-dependent imputation is used.
+    Normal training rows stay at their original resolution as the source of
+    per-sensor mean and scale. The test median is computed before applying them.
     """
     train = np.asarray(train, dtype=np.float64)
     test = np.asarray(test, dtype=np.float64)
@@ -176,7 +178,9 @@ def prepare_data(
             raise ValueError("Labels and test data must have the same length")
     if train.shape[1] != test.shape[1]:
         raise ValueError("Train and test arrays have different sensor counts")
+    # Step 1a: compress raw test rows and labels before any scaling.
     test_reduced, labels_reduced = downsample_median_mode(test, labels, downsample)
+    # Step 1b: estimate scale from the normal training set and apply it afterward.
     mean = np.mean(train, axis=0)
     scale = np.std(train, axis=0, ddof=0)
     scale = np.where(scale > 0.0, scale, 1.0)

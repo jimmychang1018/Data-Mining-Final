@@ -1,6 +1,6 @@
 flowchart TD
     entry(["src/main.py: main() → None<br/>CLI → build_parser() → Namespace → run(args) → summary dict<br/>run_artifacts(output_root, kind, arguments) → 時間戳記 folder<br/>setup_logger(method, run_dir, config) → logger；結束 close_logger(logger) → logfile"])
-    config["src/config.py: load_config(path: config.json)<br/>回傳 detector: TOPOMA, downsample: int<br/>驗證模型超參數與前處理設定"]
+    config["src/utils/config.py: load_config(path: config.json)<br/>回傳 detector: TOPOMA, downsample: int<br/>驗證模型超參數與前處理設定"]
 
     subgraph step1["step1 — §3.1 資料定義；§4.2 前處理"]
         load["load_array(path, data_key=None, label_key=None)<br/>回傳 values: float[L,N], labels: int[L] 或 None<br/>分別讀取 train 與 test；NPZ / NPY / CSV"]

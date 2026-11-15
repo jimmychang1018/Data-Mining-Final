@@ -11,7 +11,7 @@ import time
 import logging
 from zoneinfo import ZoneInfo
 
-from src.config import load_logging_config
+from src.utils.config import load_logging_config
 from src.utils.logger import DEFAULT_LOGGING, setup_logger, close_logger
 
 

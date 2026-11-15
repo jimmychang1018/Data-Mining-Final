@@ -1,5 +1,7 @@
 # SWaT / WADI：公式核對、差異分析與修正紀錄
 
+> 本文及 `experiment_analysis.csv` 是 2026-10-13 的歷史實驗，SWaT 使用 SensitiveHUE 已處理資料。2026-11-11 起預設入口改用官方 Excel 的 `official_v0` 快取與直接 10 合一；目前 analysis 設定也改用官方資料。下列舊數字、倍率解釋與當時保留 downsample=1 的決策不代表新流程結果。
+
 ## 結論與比較範圍
 
 2026-10-13 完成六組預先設定的實驗。模型皆採 §4.2：`M=5, p=0.1, alpha=alpha_mean=alpha_variance=0.9999, norm=linf`；epsilon 預設 `1e-8`，另做一組 `1e-4` 敏感度檢查。沒有使用測試標籤選門檻或搜尋最佳參數。

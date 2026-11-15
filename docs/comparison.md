@@ -40,8 +40,8 @@ bash script/compare_results.sh \
   --data-note '請記錄資料來源、版本與降採樣設定'
 ```
 
-也可執行 `python src/compare_results.py`，參數相同。比較腳本不重跑模型；需重新偵測時，先修改 `config.json` 再執行 `bash script/run_topoma.sh`。每次比較建立 `result/YYYYMMDD_HHMMSS_compare/`（台北時間），內含四種報告、`paper_table1.csv` 快照、`run.json` 及 `logs/compare.log`。log 使用 `src/utils/logger.py`，由 `--config` 所指設定檔的 logging 區塊控制；模型指標仍以結果檔為準。`--output-root` 指定父資料夾，舊參數 `--output-dir` 是相同作用的別名。
+也可執行 `python src/analysis/compare_results.py`，參數相同。比較腳本不重跑模型；需重新偵測時，先修改 `config.json` 再執行 `bash script/run_topoma.sh`。每次比較建立 `result/YYYYMMDD_HHMMSS_compare/`（台北時間），內含四種報告、`paper_table1.csv` 快照、`run.json` 及 `logs/compare.log`。log 使用 `src/utils/logger.py`，由 `--config` 所指設定檔的 logging 區塊控制；模型指標仍以結果檔為準。`--output-root` 指定父資料夾，舊參數 `--output-dir` 是相同作用的別名。
 
-本次可用的是 SensitiveHUE 已降採樣 SWaT，無法確認與論文原始測試集及前處理相同。比較報告預設標示 `reference_only`；即使模型超參數相同，也不能以此宣稱重現論文。WADI 目前只有論文參考列，沒有本機實驗結果。
+2026-11-11 起 SWaT 預設由官方 Excel 直接準備原始粒度資料，再每 10 筆聚合；舊 SensitiveHUE 與 WADI 實驗見 `difference_analysis.md`，不可與新 SWaT 來源混用。比較報告仍標示 `reference_only`，因正常資料版本、平票／尾端等細節尚未全部確認與論文一致。
 
 流程圖：[comparison_flowchart.mmd](comparison_flowchart.mmd)。所有 Python 程式與測試均放在 `src`，`script` 僅含 shell 入口。

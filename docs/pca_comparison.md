@@ -1,5 +1,7 @@
 # 自行實作 PCA 與論文 Table 1 PCA 比較
 
+> 本文數字與 `pca_results.csv` 是 2026-10-13 的歷史結果，SWaT 使用 SensitiveHUE 已處理版本。2026-11-11 起 PCA 預設讀取官方 SWaT `official_v0` 原始粒度快取；新的完整 PCA 結果需另行執行，不能沿用下表。
+
 ## 方法與限制
 
 依需求建立 `src/PCS`（資料夾名稱保留 PCS），使用 [scikit-learn PCA](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html) 擬合線性低維子空間，異常分數採 **SPE 重建平方誤差**，而不是 TOPOMA 的移動平均算子。
