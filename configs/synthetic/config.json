@@ -1,0 +1,20 @@
+{
+  "model": {
+    "history_size": 3,
+    "probability": 0.1,
+    "alpha": 0.95,
+    "alpha_mean": 0.999,
+    "alpha_variance": 0.999,
+    "norm": "l2",
+    "epsilon": 1e-8
+  },
+  "preprocessing": {
+    "downsample": 1
+  },
+  "logging": {
+    "log_level": "INFO",
+    "log_dir": "logs",
+    "log_to_console": true,
+    "console_log_level": "INFO"
+  }
+}

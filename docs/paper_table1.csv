@@ -1,0 +1,19 @@
+dataset,method,precision_percent,recall_percent,f1,parameterized,training,online
+SWaT,PCA,24.92,21.63,0.23,light,light,no
+SWaT,KNN,7.83,7.83,0.08,non-parametric,lazy,no
+SWaT,FB,10.17,10.17,0.10,light,light,no
+SWaT,AE,72.63,52.63,0.61,heavy,deep,no
+SWaT,DAGMM,27.46,69.52,0.39,heavy,deep,no
+SWaT,LSTM-VAE,96.24,59.91,0.74,heavy,deep,no
+SWaT,MAD-GAN,98.97,63.74,0.77,heavy,deep,no
+SWaT,GDN,99.35,68.12,0.81,heavy,deep,no
+SWaT,TOPOMA,24.57,73.36,0.37,no param.,not required,yes
+WADI,PCA,39.53,5.63,0.10,light,light,no
+WADI,KNN,7.76,7.75,0.08,non-parametric,lazy,no
+WADI,FB,8.60,8.60,0.09,light,light,no
+WADI,AE,34.35,34.35,0.34,heavy,deep,no
+WADI,DAGMM,54.44,26.99,0.36,heavy,deep,no
+WADI,LSTM-VAE,87.79,14.45,0.25,heavy,deep,no
+WADI,MAD-GAN,41.44,33.92,0.37,heavy,deep,no
+WADI,GDN,97.50,40.19,0.57,heavy,deep,no
+WADI,TOPOMA,19.66,46.53,0.28,no param.,not required,yes

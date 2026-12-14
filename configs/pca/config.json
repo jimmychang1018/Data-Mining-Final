@@ -1,0 +1,16 @@
+{
+  "model": {
+    "n_components": 0.95,
+    "calibration_fraction": 0.2,
+    "threshold_quantile": 0.99,
+    "svd_solver": "full",
+    "batch_size": 8192
+  },
+  "preprocessing": {"downsample": 10},
+  "logging": {
+    "log_level": "INFO",
+    "log_dir": "logs",
+    "log_to_console": true,
+    "console_log_level": "INFO"
+  }
+}

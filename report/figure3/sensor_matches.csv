@@ -1,0 +1,5 @@
+id,name,before,after,top_sensor,paper_sensor,match
+1,spike_one,10,13,3,3,True
+2,spike_multi,30,33,6,2,False
+3,scale,60,63,2,2,True
+6,large_noise,190,193,1,6,False

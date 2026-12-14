@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WADI 異常偵測實驗</title><style>
+body{margin:44px auto;padding:0 24px;max-width:850px;font:17px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif;color:#172337}h1,h2{line-height:1.2}h2{margin-top:1.55em}code{font-size:.86em}table{width:100%;border-collapse:collapse;font:14px/1.45 "Noto Sans TC","Microsoft JhengHei",sans-serif}caption,figcaption{text-align:left;margin:8px 0;font-size:15px}th,td{padding:9px 8px;border-bottom:1px solid #dbe2e9;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eff4f8}figure{margin:25px 0;break-inside:avoid}img{display:block;width:100%;height:auto;max-width:760px;margin:auto}.equation{text-align:center}@media print{body{margin:0;padding:0}}
+</style></head>
+<body><main><h1>WADI 異常偵測實驗</h1>
+<h2>重現目標與實驗設定</h2>
+<p>本實驗使用 WADI 2017 年發布版本評估 TOPOMA。資料包含 1,209,601 筆正常訓練資料、172,801 筆有標籤的測試資料，以及 127 個感測器欄位。實驗先依 TOPOMA 論文公開的資料處理步驟與參數重跑基準，對照論文發表的指標，再根據基準漏報的現象設計兩項改良。</p>
+<h3>標註來源與缺值處理</h3>
+<p>本實驗使用原始 WADI 資料集隨附的異常起訖時段，對齊測試資料的時間戳後建立逐秒標籤。區間起訖兩端均納入，區間內標為異常（1），其餘標為正常（0）。共有 9,948 個異常秒。每 10 筆聚合時，標籤取多數，平票視為正常。</p>
+<p>缺值依各欄的時間順序以前一個有效讀值填補。若序列開頭沒有可用的前值，使用該欄正常訓練資料的平均值。正常訓練期間整欄缺值的四個欄位，在訓練集和測試集都設為 0，並保留欄位。上述缺值規則是本次重現採用的實作設定。</p>
+<h3>論文設定與評估方式</h3>
+<p>TOPOMA 的歷史視窗長度為 5，門檻機率參數為 0.1，投影、門檻平均值及門檻變異數的保留係數皆為 0.9999。異常分數採用 L∞ 範數，脊正則化參數為 10<sup>−8</sup>。測試資料每 10 筆為一組，取各感測器的中位數及該組的多數標籤，捨棄最後不足 10 筆的一組。聚合後共 17,280 個測試視窗，其中 995 個為異常。標準化使用各欄正常參考資料的平均值與標準差。</p>
+<p>我們以視窗為單位計算精確率、召回率、F1、誤報率與誤報數，並另外統計後 24 小時命中的異常視窗。主要比較使用完整正常參考資料。</p>
+<h2>基準重跑與觀察</h2>
+<p>使用原版 TOPOMA 時，精確率為 12.65%，召回率為 44.42%，F1 為 0.1970。先前原論文發表的 WADI 結果為精確率 19.66%、召回率 46.53%、F1 0.28。</p>
+<p>基準方法在前 24 小時抓到 442 個異常視窗，後 24 小時的 330 個異常視窗則全部漏報。在後半段，<code>2B_AIT_002_PV</code> 的絕對投影殘差在每個視窗都是所有欄位中最大的，因此主導 L∞ 異常分數。其中一個實際異常視窗的分數約為 6,723，低於當時約 15,394 的門檻，因此漏報。接下來分別檢查兩個可能改善偵測的環節：調整警報門檻的更新幅度，以及在計算異常分數前處理極端高值。每次只改一項，並與相同的 TOPOMA 基準比較。</p>
+<h2>異常更新權重的影響</h2>
+<p>從第一個測試視窗開始套用權重規則。若模型將視窗判為異常，門檻的移動平均與變異數使用有效保留係數 α<sub>eff</sub> = 1 − (1 − α)<var>w</var> 更新。<var>w</var> = 0 時跳過該次更新，<var>w</var> = 1 時採用原版更新。模型判為正常的視窗照常更新。各組實驗使用相同的正常參考資料、測試標籤和投影設定，只改變表 1 列出的 <var>w</var>。</p>
+<table><caption>表 1　使用完整正常參考資料時，各門檻更新權重的結果</caption><thead><tr><th scope="col">權重</th><th scope="col">精確率</th><th scope="col">召回率</th><th scope="col">F1</th><th scope="col">誤報率</th><th scope="col">後 24 小時命中</th></tr></thead><tbody><tr><td>0</td><td>5.76%</td><td>100.00%</td><td>0.1089</td><td>99.99%</td><td>330 / 330</td></tr><tr><td>0.1</td><td>5.85%</td><td>87.84%</td><td>0.1096</td><td>86.43%</td><td>267 / 330</td></tr><tr><td>0.2</td><td>5.54%</td><td>59.50%</td><td>0.1013</td><td>62.02%</td><td>0 / 330</td></tr><tr><td>0.25</td><td>6.14%</td><td>56.38%</td><td>0.1107</td><td>52.67%</td><td>0 / 330</td></tr><tr><td>0.3</td><td>6.60%</td><td>56.08%</td><td>0.1181</td><td>48.49%</td><td>0 / 330</td></tr><tr><td>0.5</td><td>9.85%</td><td>53.77%</td><td>0.1666</td><td>30.05%</td><td>0 / 330</td></tr><tr><td>1</td><td>12.65%</td><td>44.42%</td><td>0.1970</td><td>18.74%</td><td>0 / 330</td></tr></tbody></table>
+<p>以 F1 衡量，原論文採用的完整更新（<var>w</var> = 1）在表 1 所列的權重中最高，為 0.1970。將權重降到 0.10，召回率由 44.42% 升到 87.84%，但誤報率由 18.74% 升到 86.43%，F1 降到 0.1096。降低權重使門檻較難吸收已被判為異常的高分。後續讀值因此較容易越過門檻，增加命中的同時也帶來大量誤報。這是完整更新在本次實驗中取得較高 F1 的原因。</p>
+<h2>加入正常範圍餘裕的對數壓縮</h2>
+<p>對每個正常期變異數大於零的感測器，先以正常訓練資料每 10 筆的中位數最大值定義正常上界 <var>U</var>，並以原始正常讀值計算標準差 <var>s</var>。壓縮門檻設為 <var>T</var> = <var>U</var> + <var>k</var><var>s</var>，其中 <var>k</var> 分別為 0、3、5、10、15 和 20。</p>
+<p>每個測試視窗中，若某欄讀值 <var>x</var> 不高於自身門檻，便保留原值。只有超過門檻才使用下式。</p>
+<p class="equation"><var>x′</var> = <var>T</var> + <var>s</var> ln(1 + (<var>x</var> − <var>T</var>)/<var>s</var>)</p>
+<p>壓縮在聚合後、標準化前執行，只使用正常期的統計量和當下視窗的讀值。全部 127 個欄位都送入 TOPOMA，對照期間的門檻更新權重固定為 1。</p>
+<table><caption>表 2　不同壓縮餘裕下的 WADI 偵測結果</caption><thead><tr><th scope="col">上界餘裕</th><th scope="col">觸發欄位</th><th scope="col">觸發視窗</th><th scope="col">召回率</th><th scope="col">F1</th><th scope="col">誤報視窗</th><th scope="col">後 24 小時命中</th></tr></thead><tbody><tr><td>不壓縮</td><td>—</td><td>—</td><td>44.42%</td><td>0.1970</td><td>3,051</td><td>0 / 330</td></tr><tr><td>+0 個標準差</td><td>16</td><td>9,699</td><td>55.38%</td><td>0.24161</td><td>3,015</td><td>90 / 330</td></tr><tr><td>+3 個標準差</td><td>3</td><td>9,525</td><td>55.28%</td><td>0.24112</td><td>3,017</td><td>90 / 330</td></tr><tr><td>+5 個標準差</td><td>3</td><td>9,525</td><td>55.28%</td><td>0.24107</td><td>3,018</td><td>90 / 330</td></tr><tr><td>+10 個標準差</td><td>3</td><td>9,525</td><td>54.97%</td><td>0.23975</td><td>3,021</td><td>90 / 330</td></tr><tr><td>+15 個標準差</td><td>3</td><td>9,525</td><td>54.77%</td><td>0.23888</td><td>3,023</td><td>90 / 330</td></tr><tr><td>+20 個標準差</td><td>3</td><td>9,523</td><td>54.67%</td><td>0.23849</td><td>3,023</td><td>90 / 330</td></tr></tbody></table>
+<p>與直接以正常上界觸發相比，加 3 個標準差讓觸發欄位從 16 個減至 3 個，觸發視窗從 9,699 個減至 9,525 個。與完全不壓縮的基準相比，這個設定讓 F1 從 0.1970 提升至 0.2411，誤報從 3,051 降至 3,017，後 24 小時多抓到 90 個異常視窗。</p>
+<p>五個正餘裕設定都只觸發 3 個欄位，後半段也都命中 90 個異常視窗。其中加 3 個標準差的 F1 最高。若把餘裕增加到 20 個標準差，觸發視窗只再減少 2 個，整體召回率則從 55.28% 降至 54.67%。</p>
+<h2>總結</h2>
+<p>降低門檻更新權重未改善 WADI 的 F1。較低的權重讓門檻對已被判為異常的高分反應較慢，雖然抓到更多異常，也讓大量正常視窗越過門檻。增加的誤報使 F1 下降，因此原版完整更新表現最佳。</p><p>對數壓縮只處理超出各欄正常上界加 3 個標準差的讀值，可減弱少數極高讀值對異常分數的影響。與原版相比，WADI 的 F1 從 0.1970 提高到 0.2411，誤報少了 34 個，後 24 小時多抓到 90 個異常視窗。相同做法在 <a href="../../report/swat-weights/compression.csv">SWaT 的兩組正常參考資料</a>上，F1 都只提高約 0.0004，顯示改善幅度會因資料集而異。</p>
+</main></body></html>

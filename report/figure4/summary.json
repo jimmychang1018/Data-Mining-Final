@@ -1,0 +1,65 @@
+{
+  "input": "WADI/test.npz",
+  "input_sha256": "ac655d35ecaeab6c941fc9fecab1063b76762c9e5739e3d8fd10c62ac2e12583",
+  "raw_shape": [
+    172801,
+    127
+  ],
+  "processed_shape": [
+    17280,
+    126
+  ],
+  "train_rows": 1209601,
+  "excluded_sensors": [
+    "2B_AIT_002_PV"
+  ],
+  "crop_train_rows": 0,
+  "downsample": 10,
+  "discarded_test_tail": 1,
+  "parameters": {
+    "history_size": 5,
+    "probability": 0.1,
+    "alpha": 0.9999,
+    "alpha_mean": 0.9999,
+    "alpha_variance": 0.9999,
+    "norm": "linf",
+    "epsilon": 1e-08
+  },
+  "peak_index_zero_based": 15000,
+  "peak_step_one_based": 15001,
+  "peak_raw_rows_zero_based": [
+    150000,
+    150009
+  ],
+  "peak_score": 77.18200424033996,
+  "peak_threshold": 9.042637815698173,
+  "peak_ground_truth": 1,
+  "comparison": "before excludes x[t]; after includes x[t], shifts history by one processed sample",
+  "caveat": "Paper does not specify precise operator snapshot indices or epsilon. Adjacent local Eq2 and EMA Eq4 snapshots are supplied; 126-sensor ablation, not exact paper reproduction.",
+  "local": {
+    "top3": [
+      "2_FIT_001_PV",
+      "3_AIT_003_PV",
+      "3_AIT_004_PV"
+    ],
+    "bottom3": [
+      "3_P_003_STATUS",
+      "3_P_004_STATUS",
+      "PLANT_START_STOP_LOG"
+    ],
+    "max_matrix_change": 0.6563709743119652
+  },
+  "ema": {
+    "top3": [
+      "2_MCV_007_CO",
+      "3_AIT_003_PV",
+      "3_AIT_004_PV"
+    ],
+    "bottom3": [
+      "2_PIC_003_CO",
+      "2_MCV_401_CO",
+      "1_P_005_STATUS"
+    ],
+    "max_matrix_change": 7.689619246761814e-05
+  }
+}

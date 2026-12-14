@@ -1,0 +1,21 @@
+flowchart TD
+    cli["src/analysis/compare_results.py: main() → None<br/>輸入 result, dataset, paper_csv, output_root, data_note, config<br/>run_artifacts(...) → 時間戳記目錄；setup_logger(...) → logger"]
+    subgraph step4["step4 — §4.2 實驗評估與論文比較"]
+        evaluate["evaluate_result(result_path: Path) → metrics: dict<br/>讀取 labels / predictions、NPZ SHA-256、同名 JSON 設定快照"]
+        valid{"標籤與預測非空、同長度、0/1？<br/>若有 scores/thresholds：是否與預測一致？"}
+        error["raise ValueError → CLI exit 2<br/>不產生錯誤指標"]
+        metric["binary_metrics(labels: int[L], predictions: int[L])<br/>回傳 precision, recall, f1, tp, fp, fn, tn<br/>分母=0 → 指標=0"]
+        compare["compare_with_paper(metrics: dict, paper_csv: Path, dataset: str)<br/>回傳 comparisons: list[dict]<br/>P/R 百分比轉為 0–1，F1 保留原表值<br/>逐方法計算 delta 與 delta_pp"]
+        exists{"所選資料集有 metadata.method 的參考列<br/>PCA / TOPOMA；舊結果預設 TOPOMA<br/>且方法無重複、dataset 與 metadata 相符？"}
+        write["write_comparison_report(metrics, comparisons, output_dir, data_note)<br/>回傳 paths: dict[str,str]"]
+        overwrite{"輸出檔已存在？"}
+        stop["raise FileExistsError → CLI exit 2<br/>保留原有比較報告"]
+        output["experiment.csv / comparison.csv / report.json / report.md<br/>paper_table1.csv 快照 / run.json / logs/compare.log<br/>標示 reference_only；保留原執行設定與資料版本說明"]
+    end
+    cli --> evaluate --> valid
+    valid -->|"否"| error
+    valid -->|"是"| metric --> compare --> exists
+    exists -->|"否"| error
+    exists -->|"是"| write --> overwrite
+    overwrite -->|"是"| stop
+    overwrite -->|"否"| output
